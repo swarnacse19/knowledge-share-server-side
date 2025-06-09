@@ -22,12 +22,21 @@ async function run() {
   try {
     
     await client.connect();
+
+    const articlesCollection = client.db("articleDB").collection("articles");
+
+    app.post("/articles", async (req, res) => {
+      const newArticle = req.body;
+      //console.log(newArticle);
+      const result = await articlesCollection.insertOne(newArticle);
+      res.send(result);
+    });
     
     await client.db("admin").command({ ping: 1 });
     console.log("Pinged your deployment. You successfully connected to MongoDB!");
   } finally {
     
-    await client.close();
+    //await client.close();
   }
 }
 run().catch(console.dir);
