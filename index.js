@@ -25,6 +25,11 @@ async function run() {
 
     const articlesCollection = client.db("articleDB").collection("articles");
 
+    app.get("/articles", async (req, res) => {
+      const result = await articlesCollection.find().toArray();
+      res.send(result);
+    });
+
     app.post("/articles", async (req, res) => {
       const newArticle = req.body;
       //console.log(newArticle);
