@@ -1,7 +1,7 @@
-const express = require('express');
-const cors = require('cors');
+const express = require("express");
+const cors = require("cors");
 require("dotenv").config();
-const { MongoClient, ServerApiVersion } = require('mongodb');
+const { MongoClient, ServerApiVersion } = require("mongodb");
 const app = express();
 const port = process.env.PORT || 5000;
 
@@ -15,12 +15,11 @@ const client = new MongoClient(uri, {
     version: ServerApiVersion.v1,
     strict: true,
     deprecationErrors: true,
-  }
+  },
 });
 
 async function run() {
   try {
-    
     await client.connect();
 
     const articlesCollection = client.db("articleDB").collection("articles");
@@ -30,27 +29,56 @@ async function run() {
       res.send(result);
     });
 
+    app.get("/categories", async (req, res) => {
+      const articles = await articlesCollection
+        .find({}, { projection: { category: 1 } })
+        .toArray();
+
+      const categoriesSet = new Set();
+      articles.forEach((article) => {
+        if (article.category) {
+          categoriesSet.add(article.category);
+        }
+      });
+
+      res.send([...categoriesSet]);
+    });
+
     app.post("/articles", async (req, res) => {
       const newArticle = req.body;
       //console.log(newArticle);
       const result = await articlesCollection.insertOne(newArticle);
       res.send(result);
     });
-    
+
+    // app.put('/articles/:id', async (req, res) => {
+    //         const id = req.params.id;
+    //         const filter = { _id: new ObjectId(id) }
+    //         const options = { upsert: true };
+    //         const updatedData = req.body;
+    //         const updatedDoc = {
+    //             $set: updatedData
+    //         }
+
+    //         const result = await articlesCollection.updateOne(filter, updatedDoc, options);
+
+    //         res.send(result);
+    //     })
+
     await client.db("admin").command({ ping: 1 });
-    console.log("Pinged your deployment. You successfully connected to MongoDB!");
+    console.log(
+      "Pinged your deployment. You successfully connected to MongoDB!"
+    );
   } finally {
-    
     //await client.close();
   }
 }
 run().catch(console.dir);
 
+app.get("/", (req, res) => {
+  res.send("Knowledge platform is cooking");
+});
 
-app.get('/', (req, res) =>{
-    res.send('Knowledge platform is cooking');
-})
-
-app.listen(port, ()=>{
-    console.log(`knowledge sharing is running on port ${port}`);
-})
+app.listen(port, () => {
+  console.log(`knowledge sharing is running on port ${port}`);
+});
