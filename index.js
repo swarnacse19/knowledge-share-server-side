@@ -58,19 +58,19 @@ async function run() {
       res.send(result);
     });
 
-    // app.put('/articles/:id', async (req, res) => {
-    //         const id = req.params.id;
-    //         const filter = { _id: new ObjectId(id) }
-    //         const options = { upsert: true };
-    //         const updatedData = req.body;
-    //         const updatedDoc = {
-    //             $set: updatedData
-    //         }
+    app.put('/articles/:id', async (req, res) => {
+            const id = req.params.id;
+            const filter = { _id: new ObjectId(id) }
+            const options = { upsert: true };
+            const updatedData = req.body;
+            const updatedDoc = {
+                $set: updatedData
+            }
 
-    //         const result = await articlesCollection.updateOne(filter, updatedDoc, options);
+            const result = await articlesCollection.updateOne(filter, updatedDoc, options);
 
-    //         res.send(result);
-    //     })
+            res.send(result);
+        })
 
     await client.db("admin").command({ ping: 1 });
     console.log(
