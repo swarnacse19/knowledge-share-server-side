@@ -22,7 +22,10 @@ async function run() {
   try {
     await client.connect();
 
-    const articlesCollection = client.db("articleDB").collection("articles");
+    // const articlesCollection = client.db("articleDB").collection("articles");
+    const db = client.db("articleDB");
+    const articlesCollection = db.collection("articles");
+    const commentsCollection = db.collection("comments");
 
     app.get("/articles", async (req, res) => {
       const result = await articlesCollection.find().toArray();
@@ -42,6 +45,20 @@ async function run() {
       });
 
       res.send([...categoriesSet]);
+    });
+
+    // app.get("/comments", async (req, res) => {
+    //   const articleId = req.query.article_id;
+    //   const comments = await commentsCollection
+    //     .find({ article_id: articleId })
+    //     .toArray();
+    //   res.send(comments);
+    // });
+
+    app.post("/comments", async (req, res) => {
+      const newComment = req.body;
+      const result = await commentsCollection.insertOne(newComment);
+      res.send(result.ops ? result.ops[0] : newComment);
     });
 
     app.get("/articles/:id", async (req, res) => {
