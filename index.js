@@ -28,8 +28,19 @@ async function run() {
     const commentsCollection = db.collection("comments");
 
     app.get("/articles", async (req, res) => {
-      const result = await articlesCollection.find().toArray();
-      res.send(result);
+      const category = req.query.category; 
+
+      let query = {};
+      if (category) {
+        query = { category: category }; 
+      }
+
+      try {
+        const result = await articlesCollection.find(query).toArray();
+        res.send(result);
+      } catch (error) {
+        console.error("Error fetching articles:", error);
+      }
     });
 
     app.get("/categories", async (req, res) => {
