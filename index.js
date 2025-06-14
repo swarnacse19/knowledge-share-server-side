@@ -83,20 +83,20 @@ async function run() {
       res.send([...categoriesSet]);
     });
 
-    // app.get("/comments", async (req, res) => {
-    //   const articleId = req.query.article_id;
-    //   if (!articleId) return res.status(400).send({ error: "Missing article_id" });
+    app.get("/comments", async (req, res) => {
+      const articleId = req.query.article_id;
+      if (!articleId) return res.status(400).send({ error: "Missing article_id" });
 
-    //   try {
-    //     const comments = await commentsCollection
-    //       .find({ article_id: articleId })
-    //       .toArray();
-    //     res.send(comments);
-    //   } catch (err) {
-    //     console.error("Error fetching comments:", err);
-    //     res.status(500).send({ error: "Internal Server Error" });
-    //   }
-    // });
+      try {
+        const comments = await commentsCollection
+          .find({ article_id: articleId })
+          .toArray();
+        res.send(comments);
+      } catch (err) {
+        console.error("Error fetching comments:", err);
+        res.status(500).send({ error: "Internal Server Error" });
+      }
+    });
 
     app.post("/comments", async (req, res) => {
       const newComment = req.body;
