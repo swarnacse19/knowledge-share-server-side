@@ -32,10 +32,10 @@ async function run() {
 
       let query = {};
       if (category) {
-        query = { category: category }; 
+        query = { category: category };
       }
       if (uid) {
-        query = {author_id : uid};
+        query = { author_id: uid };
       }
 
       try {
@@ -51,15 +51,17 @@ async function run() {
       const { userId } = req.body;
 
       if (!userId) return res.status(400).send({ error: "Missing userId" });
-      const query = { _id: new ObjectId(articleId) };
-      const update = {
-        $addToSet: { likes: userId },
-      };
 
       try {
-        const result = await articlesCollection.findOneAndUpdate(query, update, {
-          returnDocument: "after",
-        });
+        const result = await articlesCollection.findOneAndUpdate(
+          { _id: new ObjectId(articleId) },
+          { $addToSet: { likes: userId } },
+          { returnDocument: "after" } 
+        );
+
+        if (!result.value) {
+          return res.status(404).send({ error: "Article not found" });
+        }
 
         res.send({ likes: result.value.likes });
       } catch (error) {
@@ -85,7 +87,8 @@ async function run() {
 
     app.get("/comments", async (req, res) => {
       const articleId = req.query.article_id;
-      if (!articleId) return res.status(400).send({ error: "Missing article_id" });
+      if (!articleId)
+        return res.status(400).send({ error: "Missing article_id" });
 
       try {
         const comments = await commentsCollection
@@ -103,7 +106,7 @@ async function run() {
 
       try {
         const result = await commentsCollection.insertOne(newComment);
-        res.send({ ...newComment, _id: result.insertedId }); 
+        res.send({ ...newComment, _id: result.insertedId });
       } catch (err) {
         console.error("Error posting comment:", err);
         res.status(500).send({ error: "Failed to post comment" });
