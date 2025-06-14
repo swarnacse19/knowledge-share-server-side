@@ -28,11 +28,14 @@ async function run() {
     const commentsCollection = db.collection("comments");
 
     app.get("/articles", async (req, res) => {
-      const category = req.query.category; 
+      const { category, uid } = req.query;
 
       let query = {};
       if (category) {
         query = { category: category }; 
+      }
+      if (uid) {
+        query = {author_id : uid};
       }
 
       try {
@@ -40,6 +43,28 @@ async function run() {
         res.send(result);
       } catch (error) {
         console.error("Error fetching articles:", error);
+      }
+    });
+
+    app.patch("/articles/:id/like", async (req, res) => {
+      const articleId = req.params.id;
+      const { userId } = req.body;
+
+      if (!userId) return res.status(400).send({ error: "Missing userId" });
+      const query = { _id: new ObjectId(articleId) };
+      const update = {
+        $addToSet: { likes: userId },
+      };
+
+      try {
+        const result = await articlesCollection.findOneAndUpdate(query, update, {
+          returnDocument: "after",
+        });
+
+        res.send({ likes: result.value.likes });
+      } catch (error) {
+        console.error("Error liking article:", error);
+        res.status(500).send({ error: "Internal Server Error" });
       }
     });
 
