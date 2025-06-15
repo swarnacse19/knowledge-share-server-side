@@ -25,22 +25,21 @@ admin.initializeApp({
   credential: admin.credential.cert(serviceAccount)
 });
 
-const verifyFirebaseToken = async(req, res, next) =>{
+const verifyFirebaseToken = async (req, res, next) => {
   const authHeader = req.headers?.authorization;
-  
-  if(!authHeader || !authHeader.startsWith('Bearer ')){
-    return res.status(401).send({message: 'unauthorized access'});
+
+  if (!authHeader || !authHeader.startsWith('Bearer ')) {
+    return res.status(401).send({ message: 'unauthorized access' });
   }
   const token = authHeader.split(' ')[1];
-  
-  try{
+
+  try {
     const decoded = await admin.auth().verifyIdToken(token);
-    console.log(decoded)
     req.decoded = decoded;
     next();
   }
-  catch(error){
-    return res.status(401).send({message: 'unauthorized access'});
+  catch (error) {
+    return res.status(401).send({ message: 'unauthorized access' });
   }
 }
 
@@ -73,13 +72,13 @@ async function run() {
     app.get("/articles/author", verifyFirebaseToken, async (req, res) => {
       const { uid } = req.query;
 
-      if(uid !== req.decoded.uid){
-        return res.status(403).message({mesage: 'forbidden access'})
+      if (uid !== req.decoded.uid) {
+        return res.status(403).send({ mesage: 'forbidden access' })
       }
-      
+
       if (!uid) return res.status(400).send({ error: "Missing UID" });
 
-      const query = { author_id: uid }; 
+      const query = { author_id: uid };
 
       try {
         const result = await articlesCollection.find(query).toArray();
@@ -165,18 +164,27 @@ async function run() {
       res.send(result);
     });
 
-    app.post("/articles", async (req, res) => {
+    app.post("/articles", verifyFirebaseToken, async (req, res) => {
       const newArticle = req.body;
+
+      if (newArticle.author_id !== req.decoded.uid) {
+        return res.status(403).send({ message: "Forbidden access" });
+      }
+
       //console.log(newArticle);
       const result = await articlesCollection.insertOne(newArticle);
       res.send(result);
     });
 
-    app.put("/articles/:id", async (req, res) => {
+    app.put("/articles/:id", verifyFirebaseToken, async (req, res) => {
       const id = req.params.id;
+      const updatedData = req.body;
+      if (updatedData.author_id !== req.decoded.uid) {
+        return res.status(403).send({ message: "Forbidden access" });
+      }
       const filter = { _id: new ObjectId(id) };
       const options = { upsert: true };
-      const updatedData = req.body;
+      
       const updatedDoc = {
         $set: updatedData,
       };
@@ -190,9 +198,15 @@ async function run() {
       res.send(result);
     });
 
-    app.delete("/articles/:id", async (req, res) => {
+    app.delete("/articles/:id", verifyFirebaseToken, async (req, res) => {
       const id = req.params.id;
       const query = { _id: new ObjectId(id) };
+
+      const existingArticle = await articlesCollection.findOne(query);
+      if (existingArticle.author_id !== req.decoded.uid) {
+        return res.status(403).send({ message: "Forbidden access" });
+      }
+
       const result = await articlesCollection.deleteOne(query);
       res.send(result);
     });
