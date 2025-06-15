@@ -1,6 +1,8 @@
 const express = require("express");
 const cors = require("cors");
 require("dotenv").config();
+const admin = require("firebase-admin");
+const serviceAccount = require("./knowlwdge-platform-auth-firebase-adminsdk.json");
 const { MongoClient, ServerApiVersion, ObjectId } = require("mongodb");
 const app = express();
 const port = process.env.PORT || 5000;
@@ -18,6 +20,30 @@ const client = new MongoClient(uri, {
   },
 });
 
+
+admin.initializeApp({
+  credential: admin.credential.cert(serviceAccount)
+});
+
+const verifyFirebaseToken = async(req, res, next) =>{
+  const authHeader = req.headers?.authorization;
+  
+  if(!authHeader || !authHeader.startsWith('Bearer ')){
+    return res.status(401).send({message: 'unauthorized access'});
+  }
+  const token = authHeader.split(' ')[1];
+  
+  try{
+    const decoded = await admin.auth().verifyIdToken(token);
+    console.log(decoded)
+    req.decoded = decoded;
+    next();
+  }
+  catch(error){
+    return res.status(401).send({message: 'unauthorized access'});
+  }
+}
+
 async function run() {
   try {
     await client.connect();
@@ -28,14 +54,11 @@ async function run() {
     const commentsCollection = db.collection("comments");
 
     app.get("/articles", async (req, res) => {
-      const { category, uid } = req.query;
-
+      const { category } = req.query;
       let query = {};
+
       if (category) {
         query = { category: category };
-      }
-      if (uid) {
-        query = { author_id: uid };
       }
 
       try {
@@ -43,8 +66,30 @@ async function run() {
         res.send(result);
       } catch (error) {
         console.error("Error fetching articles:", error);
+        res.status(500).send({ error: "Internal Server Error" });
       }
     });
+
+    app.get("/articles/author", verifyFirebaseToken, async (req, res) => {
+      const { uid } = req.query;
+
+      if(uid !== req.decoded.uid){
+        return res.status(403).message({mesage: 'forbidden access'})
+      }
+      
+      if (!uid) return res.status(400).send({ error: "Missing UID" });
+
+      const query = { author_id: uid }; 
+
+      try {
+        const result = await articlesCollection.find(query).toArray();
+        res.send(result);
+      } catch (error) {
+        console.error("Error fetching articles:", error);
+        res.status(500).send({ error: "Internal Server Error" });
+      }
+    });
+
 
     app.patch("/articles/:id/like", async (req, res) => {
       const articleId = req.params.id;
@@ -56,7 +101,7 @@ async function run() {
         const result = await articlesCollection.findOneAndUpdate(
           { _id: new ObjectId(articleId) },
           { $addToSet: { likes: userId } },
-          { returnDocument: "after" } 
+          { returnDocument: "after" }
         );
 
         if (!result.value) {
