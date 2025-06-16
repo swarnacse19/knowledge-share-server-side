@@ -20,28 +20,26 @@ const client = new MongoClient(uri, {
   },
 });
 
-
 admin.initializeApp({
-  credential: admin.credential.cert(serviceAccount)
+  credential: admin.credential.cert(serviceAccount),
 });
 
 const verifyFirebaseToken = async (req, res, next) => {
   const authHeader = req.headers?.authorization;
 
-  if (!authHeader || !authHeader.startsWith('Bearer ')) {
-    return res.status(401).send({ message: 'unauthorized access' });
+  if (!authHeader || !authHeader.startsWith("Bearer ")) {
+    return res.status(401).send({ message: "unauthorized access" });
   }
-  const token = authHeader.split(' ')[1];
+  const token = authHeader.split(" ")[1];
 
   try {
     const decoded = await admin.auth().verifyIdToken(token);
     req.decoded = decoded;
     next();
+  } catch (error) {
+    return res.status(401).send({ message: "unauthorized access" });
   }
-  catch (error) {
-    return res.status(401).send({ message: 'unauthorized access' });
-  }
-}
+};
 
 async function run() {
   try {
@@ -73,7 +71,7 @@ async function run() {
       const { uid } = req.query;
 
       if (uid !== req.decoded.uid) {
-        return res.status(403).send({ mesage: 'forbidden access' })
+        return res.status(403).send({ mesage: "forbidden access" });
       }
 
       if (!uid) return res.status(400).send({ error: "Missing UID" });
@@ -89,27 +87,29 @@ async function run() {
       }
     });
 
-
-    app.patch("/articles/:id/like", async (req, res) => {
+    app.patch("/articles/:id", async (req, res) => {
       const articleId = req.params.id;
-      const { userId } = req.body;
+      const userUid = req.body.likes;
 
-      if (!userId) return res.status(400).send({ error: "Missing userId" });
+      if (!userUid) {
+        return res.status(400).send({ error: "Missing user UID" });
+      }
 
       try {
-        const result = await articlesCollection.findOneAndUpdate(
+        const result = await articlesCollection.updateOne(
           { _id: new ObjectId(articleId) },
-          { $addToSet: { likes: userId } },
-          { returnDocument: "after" }
+          { $push: { likes: userUid } }
         );
 
-        if (!result.value) {
-          return res.status(404).send({ error: "Article not found" });
+        if (result.modifiedCount === 0) {
+          return res
+            .status(404)
+            .send({ error: "Article not found or already liked" });
         }
 
-        res.send({ likes: result.value.likes });
+        res.send({ success: true, message: "Like added successfully" });
       } catch (error) {
-        console.error("Error liking article:", error);
+        console.error("Error updating like:", error);
         res.status(500).send({ error: "Internal Server Error" });
       }
     });
@@ -184,7 +184,7 @@ async function run() {
       }
       const filter = { _id: new ObjectId(id) };
       const options = { upsert: true };
-      
+
       const updatedDoc = {
         $set: updatedData,
       };
